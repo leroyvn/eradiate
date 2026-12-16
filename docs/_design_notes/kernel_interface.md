@@ -35,7 +35,7 @@ SceneObject(
 )
 ```
 
-`update(ctx)` evaluates every updater against a `KernelContext` and pushes the results
+`update(ctx)` evaluates every callback against a `KernelContext` and pushes the results
 through the cached `SceneParameters`. Coordinating updates through a single context
 object is what makes the spectral loop a loop over contexts rather than a loop over
 special cases.
@@ -82,8 +82,8 @@ Since `SceneObject.update()` goes through the object's own parameters, geometry 
 never trigger a rebuild. This is harmless for spectra and textures — the overwhelming
 majority of updates — and silently wrong for geometry.
 
-Rule: **updaters declare whether they affect geometry.** `Scene.update()` runs the
-traversal, and if any geometry-affecting updater fired, calls `parameters_changed()`
+Rule: **update callbacks declare whether they affect geometry.** `Scene.update()` runs the
+traversal, and if any geometry-affecting callback triggered, calls `parameters_changed()`
 once at the end. One rebuild per context at most, and never a missed one.
 
 ## Wavelength handling
@@ -95,7 +95,7 @@ once at the end. One rebuild per context at most, and never a missed one.
 In mono variants Mitsuba's `Wavelength` type is `Color<Float, 0>`: zero-sized, no
 wavelength data. Spectral quantities are therefore evaluated **in Python** at the
 current spectral index, and injected into the scene as uniform scalars through the
-update protocol. Every kernel spectrum is a `uniform` plugin driven by an updater.
+update protocol. Every kernel spectrum is a `uniform` plugin driven by an update callback.
 
 This is why the update protocol exists in its current form, and why `KernelSpectrum` is
 a single class rather than a hierarchy.
@@ -139,10 +139,10 @@ Per-ray cost becomes a float comparison.
 This is the reason the proposal matters here: it changes the shape of the update
 protocol. `regular` and `irregular` spectrum plugins could carry their full spectral
 data into the kernel instead of being pre-evaluated in Python and replaced by `uniform`.
-The corresponding updaters — the bulk of them — disappear.
+The corresponding callbacks — the bulk of them — disappear.
 
-**Settle this before hardening the updater protocol.** Building the protocol first and
-the kernel change second means rewriting every updater.
+**Settle this before hardening the callback protocol.** Building the protocol first and
+the kernel change second means rewriting every callback.
 
 ### Consumers
 
@@ -157,7 +157,7 @@ the kernel change second means rewriting every updater.
 - **`ocean_legacy` / `ocean_grasp`** — the only Eradiate plugins receiving a wavelength
   today, via a per-plugin `m_wavelength` property. That approach does not scale:
   **decided** — both migrate to the global mechanism, and `m_wavelength` is dropped.
-  This removes their wavelength parameter from the kernel dict and the updaters that
+  This removes their wavelength parameter from the kernel dict and the callbacks that
   set it.
 
 ## Deferred kernel work

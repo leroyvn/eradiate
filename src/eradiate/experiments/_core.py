@@ -334,7 +334,7 @@ class Experiment(ABC):
         ----------
         drop_parameters : bool
             If ``True``, drop Mitsuba scene parameters that are not used (*i.e.*
-            that do not have an updater associated).
+            that do not have an update callback associated).
         """
 
     @abstractmethod

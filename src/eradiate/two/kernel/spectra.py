@@ -138,9 +138,9 @@ class InterpolatedSpectrum(Spectrum):
         values = values[idx]
 
         object = mi.load_dict({"type": "uniform", "value": 0.5})
-        updaters = {"value": lambda ctx: float(self._eval_kernel(ctx.si))}
+        callbacks = {"value": lambda ctx: float(self._eval_kernel(ctx.si))}
 
-        self.__attrs_init__(object, updaters, wavelengths=wavelengths, values=values)
+        self.__attrs_init__(object, callbacks, wavelengths=wavelengths, values=values)
 
     @property
     def wavelengths(self):

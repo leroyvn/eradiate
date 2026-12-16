@@ -24,31 +24,31 @@ class TestSceneObject:
             assert obj.scene_parameters is not None
             assert repr(obj) == "SceneObject(_object=<mi.Shape object [Sphere]>)"
 
-    def test_register_updater(self, mode_mono):
+    def test_register_callback(self, mode_mono):
         obj = SceneObject({"type": "uniform", "value": 0.5})
 
         # Regular method call form
-        obj.register_updater(f, param="value")
-        assert "value" in obj._updaters
+        obj.register_callback(f, param="value")
+        assert "value" in obj._callbacks
 
         with pytest.raises(ValueError, match="Parameter '' not found"):
-            obj.register_updater(f)
+            obj.register_callback(f)
 
         with pytest.raises(ValueError, match="Parameter 'doesnt_exist' not found"):
-            obj.register_updater(f, param="doesnt_exist")
+            obj.register_callback(f, param="doesnt_exist")
 
         # Decorator form
-        obj._updaters.clear()
+        obj._callbacks.clear()
 
-        @obj.register_updater(param="value")
+        @obj.register_callback(param="value")
         def _f(ctx: KernelContext):
             return f(ctx)
 
-        assert "value" in obj._updaters
+        assert "value" in obj._callbacks
 
     def test_update(self, mode_mono):
         obj = SceneObject({"type": "uniform", "value": 0.5})
-        obj.register_updater(f, param="value")
+        obj.register_callback(f, param="value")
         ctx = KernelContext({"w": 550.0})
         assert obj.update(ctx, return_dict=True) == {"value": 1.0}
         obj.update(ctx)

@@ -10,7 +10,7 @@ from ..repr_html import to_html_with_styles
 from ...contexts import KernelContext
 
 T = TypeVar("T", bound=mi.Object)
-Updater: TypeAlias = Callable[[KernelContext], Any]
+UpdateCallback: TypeAlias = Callable[[KernelContext], Any]
 
 
 @attrs.define(eq=False, init=False)
@@ -27,9 +27,9 @@ class SceneObject(Generic[T]):
     object : mitsuba.Object
         The encapsulated kernel object.
 
-    updaters : dict, optional
-        Mapping of kernel scene parameter paths to update functions with
-        signature ``f(ctx: KernelContext) -> Any``.
+    callbacks : dict, optional
+        Mapping of kernel scene parameter paths to update callback functions
+        with signature ``f(ctx: KernelContext) -> Any``.
     """
 
     # Encapsulated kernel object
@@ -38,7 +38,7 @@ class SceneObject(Generic[T]):
     )
 
     # Mapping of scene parameter paths to update functions
-    _updaters: dict[str, Updater] = attrs.field(factory=dict, repr=False)
+    _callbacks: dict[str, UpdateCallback] = attrs.field(factory=dict, repr=False)
 
     # Associated kernel scene parameters (not exposed to constructor)
     _scene_parameters: mi.SceneParameters | None = attrs.field(
@@ -46,15 +46,15 @@ class SceneObject(Generic[T]):
     )
 
     def __init__(
-        self, object: T | dict, updaters: dict[str, Updater] | None = None
+        self, object: T | dict, callbacks: dict[str, UpdateCallback] | None = None
     ) -> None:
         if isinstance(object, dict):
             object = cast(T, mi.load_dict(object))
 
-        if updaters is None:
-            updaters = {}
+        if callbacks is None:
+            callbacks = {}
 
-        self.__attrs_init__(object, updaters)
+        self.__attrs_init__(object, callbacks)
 
     def _repr_html_(self) -> str:
         return to_html_with_styles(self)
@@ -84,11 +84,11 @@ class SceneObject(Generic[T]):
         return self._scene_parameters
 
     @property
-    def updaters(self) -> dict[str, Updater]:
+    def callbacks(self) -> dict[str, UpdateCallback]:
         """
         Mapping of scene parameter paths to update functions.
         """
-        return self._updaters
+        return self._callbacks
 
     def __call__(self) -> T:
         """Return the encapsulated kernel object."""
@@ -121,8 +121,8 @@ class SceneObject(Generic[T]):
         """
         updated = {}
 
-        for key, updater in self.updaters.items():
-            updated[key] = updater(ctx)
+        for key, callback in self.callbacks.items():
+            updated[key] = callback(ctx)
 
         if return_dict:
             return updated
@@ -131,14 +131,16 @@ class SceneObject(Generic[T]):
 
         return None
 
-    def register_updater(self, maybe_func: Updater | None = None, *, param: str = ""):
+    def register_callback(
+        self, maybe_func: UpdateCallback | None = None, *, param: str = ""
+    ):
         """
-        Register a new updater.
+        Register a new update callback.
 
         Parameters
         ----------
         maybe_func : callable
-            The updater function to register. Must be omitted if used as a
+            The callback function to register. Must be omitted if used as a
             decorator.
 
         param : str
@@ -148,6 +150,6 @@ class SceneObject(Generic[T]):
             raise ValueError(f"Parameter '{param}' not found")
 
         def wrap(f):
-            self.updaters[param] = f
+            self.callbacks[param] = f
 
         return wrap if maybe_func is None else wrap(maybe_func)
